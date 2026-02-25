@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Money Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.9.0/dist/tf.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <h1>💰 Money Tracker</h1>
+    </div>
+    <div class="header-right">
+      <div class="lang-switch">
+        <div class="lang-control">
+          <button id="langBtn" class="lang-btn">RU ▾</button>
+          <div id="langDropdown" class="lang-dropdown" hidden>
+            <button data-lang="ru">RU</button>
+            <button data-lang="kz">KZ</button>
+            <button data-lang="en">EN</button>
+          </div>
+        </div>
+        <button id="themeToggle" title="Toggle theme">🌓</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="transactions">Transactions</button>
+    <button class="tab-btn" data-tab="charts">Charts</button>
+    <button class="tab-btn" data-tab="settings">Settings</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- Overview removed; balance moved into Transactions per request -->
+
+    <section id="transactions" class="tab-panel active">
+      <div class="card balance-card balance-centered">
+        <h2 id="balanceText">Баланс</h2>
+        <p id="balance">0 ₸ <span id="balanceTrend" aria-hidden="true"></span></p>
+        <div id="forecastText"></div>
+      </div>
+      <div class="card">
+        <h3 id="addOperationText">Добавить операцию</h3>
+
+        <input type="number" id="amount" placeholder="Сумма">
+
+        <select id="type">
+          <option value="income">Доход</option>
+          <option value="expense">Расход</option>
+        </select>
+
+        <div id="categoryWrap">
+          <select id="category">
+            <option value="Еда">🍔 Еда</option>
+            <option value="Транспорт">🚕 Транспорт</option>
+            <option value="Развлечения">🎮 Развлечения</option>
+            <option value="Дом">🏠 Дом</option>
+            <option value="Другое">📦 Другое</option>
+          </select>
+        </div>
+
+        <button id="addBtn">Добавить</button>
+      </div>
+
+      <div class="card">
+        <h3 id="historyTitle">История</h3>
+        <ul id="history"></ul>
+      </div>
+    </section>
+
+    <section id="charts" class="tab-panel">
+      <div class="card chart-card center">
+        <h3>Расходы по категориям</h3>
+        <div class="chart-wrap">
+          <canvas id="expenseChart"></canvas>
+        </div>
+          <div class="chart-summary" id="expenseSummary">Всего расходов: 0 ₸</div>
+      </div>
+
+      <div class="card chart-card center">
+        <h3>Динамика по месяцам</h3>
+        <div class="chart-illustration">
+          <img src="img/arrows.png" alt="arrows illustration" onerror="this.style.display='none'" />
+        </div>
+        <div class="chart-wrap">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card" id="recommendationsCard">
+        <h3>Рекомендации ИИ</h3>
+        <div id="recommendationsContent">Анализируется история транзакций...</div>
+      </div>
+      <div class="card" id="budgetsCard">
+        <h3>Бюджеты</h3>
+        <div id="budgetsList">Задайте бюджеты в настройках.</div>
+      </div>
+    </section>
+
+    <section id="settings" class="tab-panel">
+      <div class="card">
+        <h3>Настройки</h3>
+        <p>Включить более точный прогноз:</p>
+        <label><input type="checkbox" id="useAdvancedForecast"> Использовать продвинутый прогноз (точнее, но медленнее)</label>
+        <div style="height:12px"></div>
+        <p>Экспорт/импорт данных:</p>
+        <div class="settings-actions">
+          <button id="exportCsvBtn" class="export-btn btn-primary">📤 Export CSV</button>
+          <button id="exportJsonBtn" class="export-btn btn-primary">📤 Export JSON</button>
+        </div>
+        <div style="height:12px"></div>
+        <p>Импорт данных (CSV/JSON):</p>
+        <div class="settings-actions">
+          <input type="file" id="importFile" accept=".csv,application/json,text/csv" />
+          <button id="importBtn" class="export-btn btn-primary">📥 Import</button>
+        </div>
+        <div style="height:6px"></div>
+        <label><input type="radio" name="importMode" value="merge" checked> <span id="labelMerge">Merge</span></label>
+        <label style="margin-left:12px;"><input type="radio" name="importMode" value="replace"> <span id="labelReplace">Replace</span></label>
+        <hr style="margin:16px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
+        <!-- Quick calculation removed as requested -->
+        <h4 style="margin-top:12px">Бюджеты по категориям</h4>
+        <div id="budgetsForm"></div>
+        <div style="height:8px"></div>
+        <button id="saveBudgetsBtn" class="export-btn">Сохранить бюджеты</button>
+        <div style="height:12px"></div>
+        <h4>ИИ — прогноз</h4>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="trainAiBtn" class="export-btn btn-primary">Обучить модель</button>
+          <span id="aiStatus">Статус: ожидание</span>
+        </div>
+        <div style="height:8px"></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+          <button id="genDemoBtn" class="export-btn">Сгенерировать демо-данные</button>
+          <button id="clearDemoBtn" class="export-btn">Очистить демо-данные</button>
+          <small style="color:var(--muted)">Полезно для обучения модели и тестирования</small>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- custom confirm modal removed per user request -->
+
+  <script src="script.js"></script>
+    <!-- Snackbar for undo actions -->
+    <div id="snackbar" hidden>
+      <div id="snackbarMsg"></div>
+      <button id="snackbarUndo">Отменить</button>
+    </div>
+      <!-- Toast container for non-blocking messages -->
+      <div id="toasts" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

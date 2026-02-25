@@ -1,0 +1,6 @@
+[build]
+  publish = "/"
+  command = ""
+
+[context.production.environment]
+# Place any Netlify environment variables here if needed
